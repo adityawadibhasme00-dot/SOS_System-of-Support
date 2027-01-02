@@ -110,6 +110,12 @@ interface FilterOptions {
   isActive: boolean; // only filter when in CONSOLE view
 }
 
+// Console filters and CLI commands both start with this list, before selecting a city.
+export function getVisibleResources(userResources: Resource[], showDemoResources: boolean) {
+  const all = [...userResources, ...resources];
+  return showDemoResources ? all : all.filter(r => !r.name.startsWith('[Demo]'));
+}
+
 export function useResourceFilter(options: FilterOptions) {
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -122,15 +128,8 @@ export function useResourceFilter(options: FilterOptions) {
   const filteredResources = useMemo(() => {
     if (!isActive) return [];
 
-    let matches = [...userResources, ...resources];
-
-    // Hide demo resources by default
-    if (!showDemoResources) {
-      matches = matches.filter(r => !r.name.startsWith('[Demo]'));
-    }
-
-    // Filter by City
-    matches = matches.filter(r => r.city === selectedCity);
+    let matches = getVisibleResources(userResources, showDemoResources)
+      .filter(r => r.city === selectedCity);
 
     // Service-Request Mode: infer type from natural language query
     const inferredType = searchQuery ? inferTypeFromQuery(searchQuery) : null;
@@ -149,6 +148,7 @@ export function useResourceFilter(options: FilterOptions) {
       const q = searchQuery.toLowerCase();
       matches = matches.filter(r =>
         r.name.toLowerCase().includes(q) ||
+        r.address.toLowerCase().includes(q) ||
         r.services.join(' ').toLowerCase().includes(q) ||
         r.type.toLowerCase().includes(q)
       );
@@ -208,7 +208,11 @@ export function useResourceFilter(options: FilterOptions) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedIndex(0);
-  }, [filteredResources.length]);
+  }, [
+    selectedCity, selectedType, searchQuery, emergencyMode,
+    filterOpenNow, filterLanguage, showSavedOnly, showDemoResources,
+    transportMode, filteredResources.length,
+  ]);
 
   return { filteredResources, selectedIndex, setSelectedIndex };
 }
